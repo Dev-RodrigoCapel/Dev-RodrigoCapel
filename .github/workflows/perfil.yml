@@ -17,9 +17,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - name: Cartões da Dataviewer (logo e clientes de dataviewer.com.br)
+      - name: Cartões da Dataviewer (logos em assets/dataviewer)
+        continue-on-error: true
         run: |
           pip install -q pillow
           python tools/dataviewer.py dist
@@ -63,6 +64,15 @@ jobs:
           options: username=${{ github.repository_owner }}&layout=compact&langs_count=8&hide_border=true&title_color=2350b8&locale=pt-br
           path: dist/langs-light.svg
           token: ${{ secrets.STATS_TOKEN || secrets.GITHUB_TOKEN }}
+
+      - name: Reaproveitar do branch output o que não foi gerado
+        run: |
+          mkdir -p dist
+          if git fetch -q --depth 1 origin output; then
+            for f in $(git ls-tree --name-only FETCH_HEAD); do
+              [ -s "dist/$f" ] || { git show "FETCH_HEAD:$f" > "dist/$f"; echo "::warning::$f não foi gerado agora; mantida a versão anterior"; }
+            done
+          fi
 
       - name: Publicar no branch output
         env:

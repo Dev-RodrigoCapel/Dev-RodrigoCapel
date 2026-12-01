@@ -1,15 +1,17 @@
-"""Gera os cartões da Dataviewer para o README (rodado pelo workflow, que tem acesso à internet).
+"""Gera os cartões da Dataviewer para o README.
 
-Baixa o logo e os logos de clientes de dataviewer.com.br e monta SVGs com as imagens embutidas
-(o GitHub não carrega imagens externas de dentro de um SVG). Saída em dist/:
+Lê o logo e os logos de clientes de assets/dataviewer/ (versionados no repositório, para o perfil não
+depender do site dataviewer.com.br) e monta SVGs com as imagens embutidas
+(o GitHub não carrega imagens externas de dentro de um SVG). Para trocar um logo, substitua o PNG na pasta.
+Saída em dist/:
   dataviewer-dark.svg / dataviewer-light.svg   cartão da consultoria
   clientes-dark.svg   / clientes-light.svg     faixa "Empresas com projetos conosco"
 Uso: python tools/dataviewer.py [pasta_de_saida]
 """
-import base64, io, sys, urllib.request
+import base64, io, os, sys
 from PIL import Image
 
-BASE = "https://dataviewer.com.br/images/"
+BASE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "dataviewer")
 LOGO = "dataviewer.png"
 CLIENTES = ["Asfrete.png", "logogrupocangaia.png", "Apolar.png", "logoclarity.png", "Imagem2.png", "logo2.png"]
 OUT = sys.argv[1] if len(sys.argv) > 1 else "dist"
@@ -17,11 +19,8 @@ FONT = "'Segoe UI',Helvetica,Arial,sans-serif"
 
 
 def baixar(nome, cliente=False):
-    if nome.startswith("/") or nome.startswith("."):  # arquivo local (testes)
-        dados = open(nome, "rb").read()
-    else:
-        req = urllib.request.Request(BASE + nome, headers={"User-Agent": "Mozilla/5.0"})
-        dados = urllib.request.urlopen(req, timeout=30).read()
+    caminho = nome if os.path.isabs(nome) or nome.startswith(".") else os.path.join(BASE, nome)
+    dados = open(caminho, "rb").read()
     im = Image.open(io.BytesIO(dados)).convert("RGBA")
     bbox = im.getchannel("A").point(lambda v: 255 if v > 40 else 0).getbbox()  # corta bordas (quase) transparentes
     if bbox:
@@ -91,7 +90,6 @@ def faixa(logos, dark):
 
 
 def main():
-    import os
     os.makedirs(OUT, exist_ok=True)
     logo = baixar(LOGO)
     clientes = []
@@ -99,7 +97,7 @@ def main():
         try:
             clientes.append(baixar(c, cliente=True))
         except Exception as e:
-            print(f"aviso: não baixou {c}: {e}")
+            print(f"aviso: não leu {c}: {e}")
     for dark, suf in ((True, "dark"), (False, "light")):
         open(f"{OUT}/dataviewer-{suf}.svg", "w").write(cartao(logo, dark))
         open(f"{OUT}/clientes-{suf}.svg", "w").write(faixa(clientes, dark))
