@@ -19,6 +19,16 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      # Sem STATS_TOKEN, os cartões usam o GITHUB_TOKEN, que só enxerga repositórios públicos:
+      # SQL, C# e Python dos repositórios privados ficam de fora.
+      - name: Verificar STATS_TOKEN
+        env:
+          STATS_TOKEN: ${{ secrets.STATS_TOKEN }}
+        run: |
+          if [ -z "$STATS_TOKEN" ]; then
+            echo "::warning::Secret STATS_TOKEN ausente: estatísticas e linguagens vão contar só repositórios públicos."
+          fi
+
       - name: Cartões da Dataviewer (logos em assets/dataviewer)
         continue-on-error: true
         run: |
@@ -53,7 +63,7 @@ jobs:
         uses: stats-organization/github-readme-stats-action@v2
         with:
           card: top-langs
-          options: username=${{ github.repository_owner }}&layout=compact&langs_count=8&hide_border=true&theme=github_dark&bg_color=0d1117&title_color=4f8cff&locale=pt-br
+          options: username=${{ github.repository_owner }}&layout=compact&langs_count=8&size_weight=0.5&count_weight=0.5&hide_border=true&theme=github_dark&bg_color=0d1117&title_color=4f8cff&locale=pt-br
           path: dist/langs-dark.svg
           token: ${{ secrets.STATS_TOKEN || secrets.GITHUB_TOKEN }}
 
@@ -61,7 +71,7 @@ jobs:
         uses: stats-organization/github-readme-stats-action@v2
         with:
           card: top-langs
-          options: username=${{ github.repository_owner }}&layout=compact&langs_count=8&hide_border=true&title_color=2350b8&locale=pt-br
+          options: username=${{ github.repository_owner }}&layout=compact&langs_count=8&size_weight=0.5&count_weight=0.5&hide_border=true&title_color=2350b8&locale=pt-br
           path: dist/langs-light.svg
           token: ${{ secrets.STATS_TOKEN || secrets.GITHUB_TOKEN }}
 
